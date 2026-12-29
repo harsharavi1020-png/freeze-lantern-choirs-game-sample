@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freeze Lantern Choirs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas" aria-label="Freeze Lantern Choirs game canvas"></canvas>
+
+    <!-- HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Frozen</span>
+          <span id="hud-frozen" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Time</span>
+          <span id="hud-time" class="hud-value">60</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle sound" aria-label="Toggle sound">
+          🔊
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause" aria-label="Pause">
+          ❚❚
+        </button>
+      </div>
+    </header>
+
+    <!-- Title Overlay -->
+    <section id="overlay-title" class="overlay">
+      <div class="panel">
+        <p class="eyebrow">A Winter Harmony Game</p>
+        <h1>Freeze Lantern Choirs</h1>
+        <p class="subtitle">
+          Click lanterns (or press <kbd>Space</kbd>) to freeze them in harmony as they drift across the night sky.
+        </p>
+        <button id="btn-start" class="primary-btn" type="button">Begin Choir</button>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="panel">
+        <h2>Paused</h2>
+        <p class="subtitle">The winter choir awaits your signal.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="panel">
+        <p class="eyebrow">Choir Complete</p>
+        <h2>Silent Night</h2>
+        <div class="summary-stats">
+          <div>
+            <span class="hud-label">Final Score</span>
+            <strong id="final-score">0</strong>
+          </div>
+          <div>
+            <span class="hud-label">Lanterns Frozen</span>
+            <strong id="final-frozen">0</strong>
+          </div>
+        </div>
+        <button id="btn-restart" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </section>
+
+    <footer id="controls-hint" class="hidden">
+      Click / Tap a lantern to freeze it &middot; <kbd>Space</kbd> freezes all in the center band &middot; <kbd>P</kbd> Pause
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
