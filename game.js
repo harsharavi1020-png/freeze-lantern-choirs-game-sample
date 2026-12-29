@@ -29,8 +29,16 @@
 
   // --- Constants & Choir Scale (Pentatonic Hz) ---
   const CHOIR_NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+  const LANTERN_PALETTE = [
+    { name: "amber", core: "#fff3cf", mid: "#ffbe5c", edge: "#e67f35", glow: "255, 190, 92", rib: "rgba(180,90,20,0.28)", stroke: "#ffe6b0", note: "#4a2408" },
+    { name: "rose", core: "#fff0f5", mid: "#ff8fab", edge: "#d9577e", glow: "255, 143, 171", rib: "rgba(160,40,80,0.25)", stroke: "#ffd1df", note: "#4a1026" },
+    { name: "lavender", core: "#f6f0ff", mid: "#c3a6ff", edge: "#8662d9", glow: "195, 166, 255", rib: "rgba(95,60,170,0.25)", stroke: "#e4d6ff", note: "#26144d" },
+    { name: "mint", core: "#edfff9", mid: "#7ef2d4", edge: "#3ab89b", glow: "126, 242, 212", rib: "rgba(30,130,105,0.25)", stroke: "#ccfff0", note: "#0b3d31" },
+    { name: "sky", core: "#edf9ff", mid: "#7fd8ff", edge: "#3b9cd1", glow: "127, 216, 255", rib: "rgba(30,100,150,0.25)", stroke: "#ccefff", note: "#0d2f45" },
+    { name: "peach", core: "#fff3eb", mid: "#ffa06a", edge: "#de6735", glow: "255, 160, 106", rib: "rgba(165,65,25,0.26)", stroke: "#ffd8c2", note: "#4a1d08" },
+  ];
   const ROUND_DURATION = 60;
-  const SPAWN_INTERVAL = 1.1;
+  const SPAWN_INTERVAL = 1.05;
 
   // --- Game State ---
   const state = {
@@ -110,17 +118,20 @@
     }));
   }
 
-  function spawnLantern() {
+  function spawnLantern(initialX) {
     const noteIndex = Math.floor(Math.random() * CHOIR_NOTES.length);
+    const palette = LANTERN_PALETTE[noteIndex % LANTERN_PALETTE.length];
     const radius = 22 + Math.random() * 10;
     const fromLeft = Math.random() < 0.5;
     state.lanterns.push({
-      x: fromLeft ? -radius : state.width + radius,
-      y: 90 + Math.random() * Math.max(120, state.height - 200),
-      vx: (fromLeft ? 1 : -1) * (55 + Math.random() * 55),
+      x: typeof initialX === "number" ? initialX : fromLeft ? -radius : state.width + radius,
+      y: 110 + Math.random() * Math.max(120, state.height * 0.58 - 110),
+      vx: (fromLeft ? 1 : -1) * (48 + Math.random() * 52),
       bobOffset: Math.random() * Math.PI * 2,
+      pulseOffset: Math.random() * Math.PI * 2,
       radius,
       noteIndex,
+      palette,
       frozen: false,
       freezeFade: 1,
     });
@@ -148,7 +159,9 @@
     state.player.vy = 0;
     updateHUD();
     setMode("playing");
-    spawnLantern();
+    for (let i = 0; i < 5; i += 1) {
+      spawnLantern(state.width * (0.14 + i * 0.18));
+    }
   }
 
   function togglePause() {
@@ -474,40 +487,45 @@
     for (const l of state.lanterns) {
       ctx.save();
       const alpha = l.frozen ? Math.max(0, l.freezeFade) : 1;
+      const pal = l.palette || LANTERN_PALETTE[0];
+      const pulse = l.frozen ? 1 : 0.92 + Math.sin(nowSec * 2.8 + l.pulseOffset) * 0.14;
       ctx.globalAlpha = alpha;
 
-      // Soft reflection on the frozen lake
+      // Soft reflection on the floor
       if (l.y < horizonY) {
         const refY = horizonY + (horizonY - l.y) * 0.28;
         if (refY < h) {
-          const refGrad = ctx.createRadialGradient(l.x, refY, 2, l.x, refY, l.radius * 1.4);
-          refGrad.addColorStop(0, l.frozen ? "rgba(155, 231, 255, 0.16)" : "rgba(255, 190, 92, 0.16)");
+          const refGrad = ctx.createRadialGradient(l.x, refY, 2, l.x, refY, l.radius * 1.5 * pulse);
+          refGrad.addColorStop(0, l.frozen ? "rgba(155, 231, 255, 0.2)" : `rgba(${pal.glow}, 0.2)`);
           refGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
           ctx.fillStyle = refGrad;
           ctx.beginPath();
-          ctx.ellipse(l.x, refY, l.radius * 1.4, l.radius * 0.35, 0, 0, Math.PI * 2);
+          ctx.ellipse(l.x, refY, l.radius * 1.5 * pulse, l.radius * 0.36, 0, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Outer glow
-      const glow = ctx.createRadialGradient(l.x, l.y, l.radius * 0.15, l.x, l.y, l.radius * 2.2);
+      // Outer pulsing glow
+      const glowRadius = l.radius * 2.5 * pulse;
+      const glow = ctx.createRadialGradient(l.x, l.y, l.radius * 0.15, l.x, l.y, glowRadius);
       if (l.frozen) {
-        glow.addColorStop(0, "rgba(155, 231, 255, 0.72)");
+        glow.addColorStop(0, "rgba(155, 231, 255, 0.78)");
+        glow.addColorStop(0.5, "rgba(120, 215, 255, 0.28)");
         glow.addColorStop(1, "rgba(155, 231, 255, 0)");
       } else {
-        glow.addColorStop(0, "rgba(255, 190, 92, 0.68)");
-        glow.addColorStop(1, "rgba(255, 140, 66, 0)");
+        glow.addColorStop(0, `rgba(${pal.glow}, 0.75)`);
+        glow.addColorStop(0.5, `rgba(${pal.glow}, 0.24)`);
+        glow.addColorStop(1, `rgba(${pal.glow}, 0)`);
       }
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(l.x, l.y, l.radius * 2.2, 0, Math.PI * 2);
+      ctx.arc(l.x, l.y, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
       // Crystalline frost ring when frozen
       if (l.frozen) {
-        ctx.strokeStyle = "rgba(210, 245, 255, 0.75)";
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(210, 245, 255, 0.78)";
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(l.x, l.y, l.radius * (1.2 + (1 - l.freezeFade) * 0.7), 0, Math.PI * 2);
         ctx.stroke();
@@ -515,7 +533,7 @@
 
       // Tassel
       const sway = l.frozen ? 0 : Math.sin(nowSec * 3 + l.bobOffset) * 3;
-      ctx.strokeStyle = l.frozen ? "#9be7ff" : "#ff9d4a";
+      ctx.strokeStyle = l.frozen ? "#9be7ff" : pal.mid;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(l.x, l.y + l.radius + 1);
@@ -529,12 +547,12 @@
         bodyGrad.addColorStop(0.65, "#9be7ff");
         bodyGrad.addColorStop(1, "#4eaad9");
       } else {
-        bodyGrad.addColorStop(0, "#fff2cf");
-        bodyGrad.addColorStop(0.6, "#ffbe5c");
-        bodyGrad.addColorStop(1, "#e67f35");
+        bodyGrad.addColorStop(0, pal.core);
+        bodyGrad.addColorStop(0.6, pal.mid);
+        bodyGrad.addColorStop(1, pal.edge);
       }
       ctx.fillStyle = bodyGrad;
-      ctx.strokeStyle = l.frozen ? "#e8fbff" : "#ffe6b0";
+      ctx.strokeStyle = l.frozen ? "#e8fbff" : pal.stroke;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.ellipse(l.x, l.y, l.radius * 0.78, l.radius, 0, 0, Math.PI * 2);
@@ -542,7 +560,7 @@
       ctx.stroke();
 
       // Subtle paper ribs
-      ctx.strokeStyle = l.frozen ? "rgba(255,255,255,0.35)" : "rgba(180,90,20,0.25)";
+      ctx.strokeStyle = l.frozen ? "rgba(255,255,255,0.35)" : pal.rib;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.ellipse(l.x, l.y, l.radius * 0.36, l.radius * 0.98, 0, 0, Math.PI * 2);
@@ -554,7 +572,7 @@
       ctx.fillRect(l.x - l.radius * 0.28, l.y + l.radius - 2, l.radius * 0.56, 4);
 
       // Musical note glyph inside lantern
-      ctx.fillStyle = l.frozen ? "#0c2b45" : "#4a2408";
+      ctx.fillStyle = l.frozen ? "#0c2b45" : pal.note;
       ctx.font = `bold ${Math.round(l.radius * 0.65)}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
