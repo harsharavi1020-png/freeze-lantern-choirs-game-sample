@@ -45,6 +45,17 @@
     lastFrame: 0,
     lanterns: [],
     snowflakes: [],
+    keys: new Set(),
+    player: {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      speed: 290,
+      accel: 12,
+      facing: 1,
+      radius: 18,
+    },
     audioCtx: null,
   };
 
@@ -131,6 +142,10 @@
     state.timeLeft = ROUND_DURATION;
     state.spawnTimer = 0.2;
     state.lanterns = [];
+    state.player.x = state.width * 0.5;
+    state.player.y = state.height * 0.82;
+    state.player.vx = 0;
+    state.player.vy = 0;
     updateHUD();
     setMode("playing");
     spawnLantern();
@@ -217,6 +232,41 @@
     }
 
     if (state.mode !== "playing") return;
+
+    // Smooth player movement with velocity easing
+    const p = state.player;
+    let inputX = 0;
+    let inputY = 0;
+    if (state.keys.has("ArrowLeft") || state.keys.has("KeyA")) inputX -= 1;
+    if (state.keys.has("ArrowRight") || state.keys.has("KeyD")) inputX += 1;
+    if (state.keys.has("ArrowUp") || state.keys.has("KeyW")) inputY -= 1;
+    if (state.keys.has("ArrowDown") || state.keys.has("KeyS")) inputY += 1;
+
+    if (inputX !== 0 && inputY !== 0) {
+      const inv = 1 / Math.SQRT2;
+      inputX *= inv;
+      inputY *= inv;
+    }
+
+    const targetVx = inputX * p.speed;
+    const targetVy = inputY * p.speed;
+    const blend = Math.min(1, p.accel * dt);
+    p.vx += (targetVx - p.vx) * blend;
+    p.vy += (targetVy - p.vy) * blend;
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    if (Math.abs(p.vx) > 8) {
+      p.facing = p.vx > 0 ? 1 : -1;
+    }
+
+    // Clamp player within the magical room bounds
+    const padX = 36;
+    const minY = state.height * 0.24;
+    const maxY = state.height - 34;
+    p.x = Math.max(padX, Math.min(state.width - padX, p.x));
+    p.y = Math.max(minY, Math.min(maxY, p.y));
 
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     if (state.timeLeft <= 0) {
@@ -512,6 +562,98 @@
 
       ctx.restore();
     }
+
+    // Player character (Lantern-Keeper)
+    drawPlayer(nowSec);
+  }
+
+  function drawPlayer(nowSec) {
+    const p = state.player;
+    const speedMag = Math.hypot(p.vx, p.vy);
+    const bob = Math.sin(nowSec * (speedMag > 20 ? 10 : 3)) * (speedMag > 20 ? 3.5 : 2);
+    const tilt = (p.vx / p.speed) * 0.14;
+
+    ctx.save();
+    ctx.translate(p.x, p.y + bob);
+
+    // Soft ground shadow / warm aura
+    const aura = ctx.createRadialGradient(0, 22, 4, 0, 22, 42);
+    aura.addColorStop(0, "rgba(155, 231, 255, 0.28)");
+    aura.addColorStop(1, "rgba(155, 231, 255, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(0, 22, 34, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(tilt);
+
+    // Flowing cloak body
+    ctx.fillStyle = "#243b61";
+    ctx.strokeStyle = "rgba(155, 231, 255, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.quadraticCurveTo(16, 2, 18, 22);
+    ctx.quadraticCurveTo(0, 27, -18, 22);
+    ctx.quadraticCurveTo(-16, 2, 0, -16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Scarf accent
+    ctx.strokeStyle = "#ffbe5c";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-9, -6);
+    ctx.quadraticCurveTo(0, -2, 9, -6);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#f2f7ff";
+    ctx.beginPath();
+    ctx.arc(0, -18, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pointed hood / hat
+    ctx.fillStyle = "#1b2e4d";
+    ctx.beginPath();
+    ctx.moveTo(-12, -20);
+    ctx.quadraticCurveTo(-2, -40, 8 * p.facing, -36);
+    ctx.quadraticCurveTo(10, -28, 12, -20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gentle glowing eyes looking in facing direction
+    ctx.fillStyle = "#10213d";
+    ctx.beginPath();
+    ctx.arc(p.facing * 2.5 - 2.5, -18, 1.6, 0, Math.PI * 2);
+    ctx.arc(p.facing * 2.5 + 3.5, -18, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Small glowing lantern staff held in front
+    const staffX = p.facing * 18;
+    ctx.strokeStyle = "#c9a87a";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(staffX - p.facing * 3, 20);
+    ctx.lineTo(staffX, -14);
+    ctx.stroke();
+
+    const orbGlow = ctx.createRadialGradient(staffX, -16, 1, staffX, -16, 16);
+    orbGlow.addColorStop(0, "rgba(255, 224, 150, 0.95)");
+    orbGlow.addColorStop(1, "rgba(255, 190, 92, 0)");
+    ctx.fillStyle = orbGlow;
+    ctx.beginPath();
+    ctx.arc(staffX, -16, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fff4d2";
+    ctx.beginPath();
+    ctx.arc(staffX, -16, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function loop(timestamp) {
@@ -540,8 +682,11 @@
   });
 
   window.addEventListener("keydown", (event) => {
-    if (event.code === "Space") {
+    state.keys.add(event.code);
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) {
       event.preventDefault();
+    }
+    if (event.code === "Space") {
       if (state.mode === "playing") {
         freezeCenterBand();
       } else if (state.mode === "title") {
@@ -552,9 +697,15 @@
     }
   });
 
+  window.addEventListener("keyup", (event) => {
+    state.keys.delete(event.code);
+  });
+
   // --- Init ---
   resizeCanvas();
   initSnowflakes();
+  state.player.x = state.width * 0.5;
+  state.player.y = state.height * 0.82;
   state.lastFrame = performance.now();
   requestAnimationFrame(loop);
 })();
