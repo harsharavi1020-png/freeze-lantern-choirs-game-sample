@@ -259,23 +259,110 @@
     const horizonY = h * 0.78;
     const nowSec = performance.now() / 1000;
 
-    // Soft aurora glow across the upper sky
-    const aurora = ctx.createRadialGradient(w * 0.5, h * 0.16, 20, w * 0.5, h * 0.22, w * 0.55);
-    aurora.addColorStop(0, "rgba(110, 210, 255, 0.12)");
-    aurora.addColorStop(0.5, "rgba(88, 160, 255, 0.05)");
-    aurora.addColorStop(1, "rgba(7, 16, 34, 0)");
-    ctx.fillStyle = aurora;
-    ctx.fillRect(0, 0, w, h * 0.65);
+    // Deep dark magical room backdrop
+    const roomBg = ctx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.45, Math.max(w, h) * 0.72);
+    roomBg.addColorStop(0, "rgba(28, 34, 62, 0.92)");
+    roomBg.addColorStop(0.55, "rgba(12, 16, 32, 0.96)");
+    roomBg.addColorStop(1, "rgba(5, 7, 16, 1)");
+    ctx.fillStyle = roomBg;
+    ctx.fillRect(0, 0, w, h);
 
-    // Subtle choir staff lines across the night sky
-    ctx.strokeStyle = "rgba(155, 231, 255, 0.06)";
+    // Tall arched sanctuary window in the back wall
+    const archW = Math.min(w * 0.38, 420);
+    const archH = Math.min(h * 0.52, 360);
+    const archX = w * 0.5;
+    const archBottom = horizonY - 12;
+    const archTop = archBottom - archH;
+    const archR = archW * 0.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(archX - archR, archBottom);
+    ctx.lineTo(archX - archR, archTop + archR);
+    ctx.arc(archX, archTop + archR, archR, Math.PI, 0, false);
+    ctx.lineTo(archX + archR, archBottom);
+    ctx.closePath();
+
+    const winGrad = ctx.createLinearGradient(0, archTop, 0, archBottom);
+    winGrad.addColorStop(0, "rgba(24, 46, 86, 0.85)");
+    winGrad.addColorStop(0.65, "rgba(18, 32, 62, 0.78)");
+    winGrad.addColorStop(1, "rgba(42, 48, 76, 0.55)");
+    ctx.fillStyle = winGrad;
+    ctx.fill();
+
+    // Soft window frame & muntins
+    ctx.strokeStyle = "rgba(155, 200, 235, 0.16)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(archX, archTop);
+    ctx.lineTo(archX, archBottom);
+    ctx.moveTo(archX - archR, archTop + archR + 40);
+    ctx.lineTo(archX + archR, archTop + archR + 40);
+    ctx.stroke();
+    ctx.restore();
+
+    // Soft room pillars flanking the window
+    ctx.fillStyle = "rgba(9, 12, 24, 0.78)";
+    const pillarW = Math.max(26, w * 0.032);
+    ctx.fillRect(archX - archR - pillarW - 32, 0, pillarW, horizonY);
+    ctx.fillRect(archX + archR + 32, 0, pillarW, horizonY);
+
+    // Subtle choir staff lines across the room air
+    ctx.strokeStyle = "rgba(155, 231, 255, 0.05)";
     ctx.lineWidth = 1;
     for (let i = 0; i < 5; i += 1) {
-      const sy = h * 0.26 + i * 26;
+      const sy = h * 0.28 + i * 26;
       ctx.beginPath();
       ctx.moveTo(0, sy);
       ctx.lineTo(w, sy);
       ctx.stroke();
+    }
+
+    // Hanging garland of warm glowing lanterns along the ceiling
+    const stringYLeft = h * 0.1;
+    const stringYMid = h * 0.19;
+    ctx.strokeStyle = "rgba(255, 210, 140, 0.18)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, stringYLeft);
+    ctx.quadraticCurveTo(w * 0.5, stringYMid, w, stringYLeft);
+    ctx.stroke();
+
+    const hangCount = 9;
+    for (let i = 1; i < hangCount; i += 1) {
+      const t = i / hangCount;
+      const hx = w * t;
+      // Quadratic curve y at parameter t
+      const inv = 1 - t;
+      const hy = inv * inv * stringYLeft + 2 * inv * t * stringYMid + t * t * stringYLeft;
+      const pulse = 0.85 + Math.sin(nowSec * 1.6 + i * 1.3) * 0.15;
+      const cordLen = 18 + (i % 2) * 14;
+      const ly = hy + cordLen;
+
+      // Hanging cord
+      ctx.strokeStyle = "rgba(255, 220, 170, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(hx, ly);
+      ctx.stroke();
+
+      // Ambient lantern glow
+      const hGlow = ctx.createRadialGradient(hx, ly + 8, 2, hx, ly + 8, 42 * pulse);
+      hGlow.addColorStop(0, "rgba(255, 198, 108, 0.36)");
+      hGlow.addColorStop(1, "rgba(255, 140, 66, 0)");
+      ctx.fillStyle = hGlow;
+      ctx.beginPath();
+      ctx.arc(hx, ly + 8, 42 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Small glowing lantern bulb
+      ctx.fillStyle = "#ffd082";
+      ctx.beginPath();
+      ctx.ellipse(hx, ly + 8, 6, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Subtle center harmony gate during active play
@@ -300,37 +387,36 @@
       ctx.setLineDash([]);
     }
 
-    // Distant winter hills silhouette
-    ctx.fillStyle = "rgba(12, 24, 46, 0.9)";
-    ctx.beginPath();
-    ctx.moveTo(0, horizonY);
-    ctx.quadraticCurveTo(w * 0.18, horizonY - 58, w * 0.38, horizonY - 14);
-    ctx.quadraticCurveTo(w * 0.58, horizonY - 72, w * 0.78, horizonY - 22);
-    ctx.quadraticCurveTo(w * 0.92, horizonY - 48, w, horizonY - 10);
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fill();
-
-    // Frozen lake surface
-    const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-    lakeGrad.addColorStop(0, "rgba(22, 42, 74, 0.95)");
-    lakeGrad.addColorStop(1, "rgba(8, 17, 34, 1)");
-    ctx.fillStyle = lakeGrad;
+    // Polished dark wooden room floor
+    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+    floorGrad.addColorStop(0, "rgba(24, 22, 34, 0.96)");
+    floorGrad.addColorStop(1, "rgba(8, 8, 16, 1)");
+    ctx.fillStyle = floorGrad;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    ctx.strokeStyle = "rgba(155, 231, 255, 0.18)";
+    // Subtle warm perspective floorboard lines
+    ctx.strokeStyle = "rgba(255, 200, 130, 0.05)";
     ctx.lineWidth = 1;
+    for (let i = -4; i <= 4; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + i * 70, horizonY);
+      ctx.lineTo(w * 0.5 + i * 190, h);
+      ctx.stroke();
+    }
+
+    // Floor molding line
+    ctx.strokeStyle = "rgba(255, 205, 135, 0.14)";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, horizonY);
     ctx.lineTo(w, horizonY);
     ctx.stroke();
 
-    // Snowflakes
-    ctx.fillStyle = "rgba(230, 245, 255, 0.62)";
+    // Floating warm dust motes / gentle sparkles
+    ctx.fillStyle = "rgba(255, 232, 185, 0.48)";
     for (const s of state.snowflakes) {
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, s.r * 0.85, 0, Math.PI * 2);
       ctx.fill();
     }
 
