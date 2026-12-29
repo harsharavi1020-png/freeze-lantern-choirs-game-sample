@@ -17,22 +17,35 @@
           <span class="hud-label">Score</span>
           <span id="hud-score" class="hud-value">0</span>
         </div>
+        <div class="hud-divider"></div>
         <div class="hud-item">
           <span class="hud-label">Frozen</span>
-          <span id="hud-frozen" class="hud-value">0</span>
+          <span id="hud-frozen" class="hud-value accent-ice">0</span>
         </div>
+        <div class="hud-divider"></div>
         <div class="hud-item">
           <span class="hud-label">Time</span>
           <span id="hud-time" class="hud-value">60</span>
         </div>
       </div>
 
+      <div class="hud-center" id="hud-combo-badge" aria-live="polite">
+        <span class="combo-dot"></span>
+        <span id="hud-combo">1x Harmony</span>
+      </div>
+
       <div class="hud-controls">
         <button id="btn-mute" class="icon-btn" type="button" title="Toggle sound" aria-label="Toggle sound">
-          🔊
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path id="icon-sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
         </button>
-        <button id="btn-pause" class="icon-btn" type="button" title="Pause" aria-label="Pause">
-          ❚❚
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="8" y1="5" x2="8" y2="19"></line>
+            <line x1="16" y1="5" x2="16" y2="19"></line>
+          </svg>
         </button>
       </div>
     </header>

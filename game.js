@@ -9,7 +9,9 @@
   const hudScore = document.getElementById("hud-score");
   const hudFrozen = document.getElementById("hud-frozen");
   const hudTime = document.getElementById("hud-time");
+  const hudCombo = document.getElementById("hud-combo");
   const controlsHint = document.getElementById("controls-hint");
+  const soundWaves = document.getElementById("icon-sound-waves");
 
   const overlayTitle = document.getElementById("overlay-title");
   const overlayPause = document.getElementById("overlay-pause");
@@ -252,24 +254,80 @@
   function render() {
     ctx.clearRect(0, 0, state.width, state.height);
 
-    // Subtle center harmony band during active play
-    if (state.mode === "playing" || state.mode === "paused") {
-      const bandWidth = state.width * 0.32;
-      const bandX = (state.width - bandWidth) / 2;
-      ctx.fillStyle = "rgba(155, 231, 255, 0.05)";
-      ctx.fillRect(bandX, 0, bandWidth, state.height);
-      ctx.strokeStyle = "rgba(155, 231, 255, 0.16)";
-      ctx.lineWidth = 1;
+    const w = state.width;
+    const h = state.height;
+    const horizonY = h * 0.78;
+    const nowSec = performance.now() / 1000;
+
+    // Soft aurora glow across the upper sky
+    const aurora = ctx.createRadialGradient(w * 0.5, h * 0.16, 20, w * 0.5, h * 0.22, w * 0.55);
+    aurora.addColorStop(0, "rgba(110, 210, 255, 0.12)");
+    aurora.addColorStop(0.5, "rgba(88, 160, 255, 0.05)");
+    aurora.addColorStop(1, "rgba(7, 16, 34, 0)");
+    ctx.fillStyle = aurora;
+    ctx.fillRect(0, 0, w, h * 0.65);
+
+    // Subtle choir staff lines across the night sky
+    ctx.strokeStyle = "rgba(155, 231, 255, 0.06)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 5; i += 1) {
+      const sy = h * 0.26 + i * 26;
       ctx.beginPath();
-      ctx.moveTo(bandX, 0);
-      ctx.lineTo(bandX, state.height);
-      ctx.moveTo(bandX + bandWidth, 0);
-      ctx.lineTo(bandX + bandWidth, state.height);
+      ctx.moveTo(0, sy);
+      ctx.lineTo(w, sy);
       ctx.stroke();
     }
 
+    // Subtle center harmony gate during active play
+    if (state.mode === "playing" || state.mode === "paused") {
+      const bandWidth = w * 0.32;
+      const bandX = (w - bandWidth) / 2;
+      const bandGrad = ctx.createLinearGradient(bandX, 0, bandX + bandWidth, 0);
+      bandGrad.addColorStop(0, "rgba(155, 231, 255, 0)");
+      bandGrad.addColorStop(0.5, "rgba(155, 231, 255, 0.08)");
+      bandGrad.addColorStop(1, "rgba(155, 231, 255, 0)");
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(bandX, 0, bandWidth, horizonY);
+
+      ctx.strokeStyle = "rgba(155, 231, 255, 0.2)";
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(bandX, 0);
+      ctx.lineTo(bandX, horizonY);
+      ctx.moveTo(bandX + bandWidth, 0);
+      ctx.lineTo(bandX + bandWidth, horizonY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Distant winter hills silhouette
+    ctx.fillStyle = "rgba(12, 24, 46, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.quadraticCurveTo(w * 0.18, horizonY - 58, w * 0.38, horizonY - 14);
+    ctx.quadraticCurveTo(w * 0.58, horizonY - 72, w * 0.78, horizonY - 22);
+    ctx.quadraticCurveTo(w * 0.92, horizonY - 48, w, horizonY - 10);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Frozen lake surface
+    const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+    lakeGrad.addColorStop(0, "rgba(22, 42, 74, 0.95)");
+    lakeGrad.addColorStop(1, "rgba(8, 17, 34, 1)");
+    ctx.fillStyle = lakeGrad;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    ctx.strokeStyle = "rgba(155, 231, 255, 0.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(w, horizonY);
+    ctx.stroke();
+
     // Snowflakes
-    ctx.fillStyle = "rgba(230, 245, 255, 0.55)";
+    ctx.fillStyle = "rgba(230, 245, 255, 0.62)";
     for (const s of state.snowflakes) {
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -279,35 +337,92 @@
     // Lanterns
     for (const l of state.lanterns) {
       ctx.save();
-      ctx.globalAlpha = l.frozen ? Math.max(0, l.freezeFade) : 1;
+      const alpha = l.frozen ? Math.max(0, l.freezeFade) : 1;
+      ctx.globalAlpha = alpha;
+
+      // Soft reflection on the frozen lake
+      if (l.y < horizonY) {
+        const refY = horizonY + (horizonY - l.y) * 0.28;
+        if (refY < h) {
+          const refGrad = ctx.createRadialGradient(l.x, refY, 2, l.x, refY, l.radius * 1.4);
+          refGrad.addColorStop(0, l.frozen ? "rgba(155, 231, 255, 0.16)" : "rgba(255, 190, 92, 0.16)");
+          refGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = refGrad;
+          ctx.beginPath();
+          ctx.ellipse(l.x, refY, l.radius * 1.4, l.radius * 0.35, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       // Outer glow
-      const glow = ctx.createRadialGradient(l.x, l.y, l.radius * 0.2, l.x, l.y, l.radius * 2.1);
+      const glow = ctx.createRadialGradient(l.x, l.y, l.radius * 0.15, l.x, l.y, l.radius * 2.2);
       if (l.frozen) {
-        glow.addColorStop(0, "rgba(155, 231, 255, 0.7)");
+        glow.addColorStop(0, "rgba(155, 231, 255, 0.72)");
         glow.addColorStop(1, "rgba(155, 231, 255, 0)");
       } else {
-        glow.addColorStop(0, "rgba(255, 190, 92, 0.65)");
+        glow.addColorStop(0, "rgba(255, 190, 92, 0.68)");
         glow.addColorStop(1, "rgba(255, 140, 66, 0)");
       }
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(l.x, l.y, l.radius * 2.1, 0, Math.PI * 2);
+      ctx.arc(l.x, l.y, l.radius * 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lantern body
-      ctx.fillStyle = l.frozen ? "#9be7ff" : "#ffbe5c";
-      ctx.strokeStyle = l.frozen ? "#e8fbff" : "#ffe6b0";
+      // Crystalline frost ring when frozen
+      if (l.frozen) {
+        ctx.strokeStyle = "rgba(210, 245, 255, 0.75)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, l.radius * (1.2 + (1 - l.freezeFade) * 0.7), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Tassel
+      const sway = l.frozen ? 0 : Math.sin(nowSec * 3 + l.bobOffset) * 3;
+      ctx.strokeStyle = l.frozen ? "#9be7ff" : "#ff9d4a";
       ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(l.x, l.y + l.radius + 1);
+      ctx.lineTo(l.x + sway, l.y + l.radius + 12);
+      ctx.stroke();
+
+      // Lantern body
+      const bodyGrad = ctx.createRadialGradient(l.x, l.y - l.radius * 0.15, 2, l.x, l.y, l.radius);
+      if (l.frozen) {
+        bodyGrad.addColorStop(0, "#f2fcff");
+        bodyGrad.addColorStop(0.65, "#9be7ff");
+        bodyGrad.addColorStop(1, "#4eaad9");
+      } else {
+        bodyGrad.addColorStop(0, "#fff2cf");
+        bodyGrad.addColorStop(0.6, "#ffbe5c");
+        bodyGrad.addColorStop(1, "#e67f35");
+      }
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = l.frozen ? "#e8fbff" : "#ffe6b0";
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.ellipse(l.x, l.y, l.radius * 0.78, l.radius, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
+      // Subtle paper ribs
+      ctx.strokeStyle = l.frozen ? "rgba(255,255,255,0.35)" : "rgba(180,90,20,0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(l.x, l.y, l.radius * 0.36, l.radius * 0.98, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
       // Top & bottom cap
-      ctx.fillStyle = "#1b2a47";
+      ctx.fillStyle = "#16243f";
       ctx.fillRect(l.x - l.radius * 0.35, l.y - l.radius - 3, l.radius * 0.7, 5);
       ctx.fillRect(l.x - l.radius * 0.28, l.y + l.radius - 2, l.radius * 0.56, 4);
+
+      // Musical note glyph inside lantern
+      ctx.fillStyle = l.frozen ? "#0c2b45" : "#4a2408";
+      ctx.font = `bold ${Math.round(l.radius * 0.65)}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("♪", l.x, l.y + 1);
 
       ctx.restore();
     }
@@ -332,7 +447,10 @@
 
   btnMute.addEventListener("click", () => {
     state.muted = !state.muted;
-    btnMute.textContent = state.muted ? "🔇" : "🔊";
+    btnMute.classList.toggle("is-muted", state.muted);
+    if (soundWaves) {
+      soundWaves.style.display = state.muted ? "none" : "";
+    }
   });
 
   window.addEventListener("keydown", (event) => {

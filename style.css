@@ -51,44 +51,82 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 16px 24px;
+  padding: 18px 26px;
   pointer-events: none;
   z-index: 10;
 }
 
 .hud-group {
+  justify-self: start;
   display: flex;
-  gap: 20px;
+  align-items: center;
+  gap: 18px;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  padding: 10px 18px;
-  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  padding: 10px 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.hud-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(155, 231, 255, 0.16);
 }
 
 .hud-item {
   display: flex;
   flex-direction: column;
-  min-width: 64px;
+  min-width: 54px;
 }
 
 .hud-label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--text-muted);
 }
 
 .hud-value {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--lantern-gold);
+  line-height: 1.15;
+}
+
+.accent-ice {
+  color: var(--ice-blue);
+}
+
+.hud-center {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(11, 25, 48, 0.72);
+  border: 1px solid rgba(155, 231, 255, 0.28);
+  color: var(--ice-blue);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(10px);
+}
+
+.combo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lantern-gold);
+  box-shadow: 0 0 10px var(--lantern-gold);
 }
 
 .hud-controls {
+  justify-self: end;
   display: flex;
   gap: 10px;
   pointer-events: auto;
@@ -97,19 +135,27 @@ body {
 .icon-btn {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--panel-border);
   background: var(--panel-bg);
   color: var(--text-main);
-  font-size: 1rem;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .icon-btn:hover {
   border-color: var(--ice-blue);
+  color: var(--ice-blue);
   transform: translateY(-1px);
+}
+
+.icon-btn.is-muted {
+  color: var(--text-muted);
+  opacity: 0.7;
 }
 
 /* Overlays */
